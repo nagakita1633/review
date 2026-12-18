@@ -143,7 +143,7 @@ textarea{width:100%;min-height:110px;padding:12px;border:2px solid var(--line);b
 </section>
 
 </div>
-<p class="note" style="text-align:center">このアンケートの回答はこの画面の中だけで使われ、送信・保存はされません。</p>
+<p class="note" style="text-align:center">ご回答の内容は、サービス向上のために匿名で記録させていただきます。ひとこと欄にお名前やご連絡先は書かないでください。</p>
 </main>
 
 <script>
@@ -248,7 +248,7 @@ document.addEventListener("click",e=>{
   $("lifeQ").textContent=st.brand==="nagakita"?"住んでみて、どんなところが良いですか？":"工事のあと、暮らしで変わったことはありますか？";
   const l=lifeList();st.life=st.life.filter(x=>l.includes(x));optBtns($("lifeOpts"),l,"life",true);
  }
- if(nx==="draft"){st.free=$("free").value.trim();$("draft").value=compose();$("copied").textContent="";}
+ if(nx==="draft"){st.free=$("free").value.trim();$("draft").value=compose();$("copied").textContent="";sendLog();}
  show(cur+1);
 });
 
@@ -322,6 +322,18 @@ function finish(s,b){
  s[0]=s[0].replace(/^先日、/,pick(["先日、","先日、","この前、","週末に、"]));
  return s.join(pick(["\n","\n","","\n\n"]));
 }
+/* 回答ログの送信先（Google Apps Script のウェブアプリ） */
+const LOG_URL="https://script.google.com/macros/s/AKfycbyce_tuPXqndf-sOpfhqjGGnGrz3U3nis91daSohaTkCsBSY2_tHvL4AlDGMX2O2LK11w/exec";
+const RID=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function post(o){
+ if(!/^https:\/\/script\.google\.com\//.test(LOG_URL))return;
+ const body=JSON.stringify(Object.assign({id:RID},o));
+ try{if(navigator.sendBeacon&&navigator.sendBeacon(LOG_URL,body))return;}catch(e){}
+ try{fetch(LOG_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body,keepalive:true}).catch(()=>{});}catch(e){}
+}
+function sendLog(){
+ post({type:"answer",brand:BRAND[st.brand].name,mode:st.mode==="event"?"イベント参加":"施主",sat:st.sat,ev:st.mode==="event"?st.ev:"",work:st.work,area:st.area,good:st.good,life:st.mode==="event"?[]:st.life,free:st.free});
+}
 function copyDraft(msg){
  const t=$("draft").value,ta=$("draft");
  let ok=false;
@@ -331,7 +343,7 @@ function copyDraft(msg){
 }
 $("copy").onclick=()=>copyDraft("コピーしました！");
 $("again").onclick=()=>{$("draft").value=compose();$("copied").textContent="言い回しを変えました";};
-$("gLink").onclick=()=>copyDraft("コピーしました！開いた画面で入力欄を長押しして貼り付けてください");
+$("gLink").onclick=()=>{copyDraft("コピーしました！開いた画面で入力欄を長押しして貼り付けてください");post({type:"google"});};
 
 function composeEvent(){
  const b=BRAND[st.brand].name,E=EVENT[st.brand],hi=st.sat>=4;
