@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>お客様アンケート</title>
+<meta name="claude:search" content="住宅会社のお客様向けアンケートページ。工事内容や満足した点を選ぶだけで、質問が回答に合わせて変わり、最後に自分の言葉に直せるクチコミの下書きができる。下書きをコピーしてGoogleのクチコミ画面に貼り付けられる。施主向けと、イベント参加者向けの2つのルートがある。スマホで答えるQRコード用のアンケート、口コミ促進ツール。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ef,#161814);--card:light-dark(#fff,#21241f);--ink:light-dark(#22261f,#ecefe8);--sub:light-dark(#62685c,#a9b0a3);--line:light-dark(#dcdcd2,#3a3f36);--main:#889C79;--mainInk:light-dark(#5d7050,#a9bd99);--acc:#EDA948;--onMain:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body.resa{--main:#20A4D7;--mainInk:light-dark(#137aa3,#6cc6ea);--acc:#E66D88}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip}
+button,textarea,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--main);color:var(--onMain);padding:28px 20px 56px}
+header .in{max-width:560px;margin:auto}
+header small{opacity:.9;font-size:14px}
+header h1{margin:4px 0 0;font-size:32px;line-height:1.15}
+header p{margin:10px 0 0;font-size:15px;opacity:.95}
+.bar{height:6px;background:rgba(255,255,255,.3);border-radius:3px;margin-top:18px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+</style>
+<header><div class="in">
+<small id="brandName">お客様アンケート</small>
+<h1 id="ttl">ご感想をお聞かせください</h1>
+<p>選ぶだけで1〜2分で終わります。</p>
+<div class="bar"><i id="prog"></i></div>
+</div></header>
+
+<style>
+main{max-width:560px;margin:-36px auto 40px;padding:0 14px}
+.card{background:var(--card);border-radius:18px;padding:22px 18px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+.q{margin:0 0 4px;font-size:20px;line-height:1.4}
+.hint{margin:0 0 16px;color:var(--sub);font-size:14px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 14px;border:2px solid var(--line);border-radius:12px;background:transparent;text-align:left;cursor:pointer}
+.opt[aria-pressed=true]{border-color:var(--main);background:color-mix(in srgb,var(--main) 14%,transparent);font-weight:700}
+.opt b{font-size:22px;line-height:1}
+.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+textarea{width:100%;min-height:110px;padding:12px;border:2px solid var(--line);border-radius:12px;background:transparent;font-size:16px;resize:vertical}
+.nav{display:flex;gap:10px;margin-top:20px}
+.btn{flex:1;min-height:52px;border:0;border-radius:26px;background:var(--main);color:var(--onMain);font-weight:700;font-size:17px;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 16px}
+.btn.ghost{flex:0 0 auto;background:transparent;color:var(--sub);border:2px solid var(--line)}
+.btn.acc{background:var(--acc);color:#2a1d05}
+.btn:disabled{opacity:.4;cursor:default}
+.step{display:none}.step.on{display:block}
+.note{font-size:13px;color:var(--sub);margin:14px 0 0}
+.ok{font-size:14px;color:var(--mainInk);min-height:1.5em;margin:8px 0 0;font-weight:700}
+.flow{display:grid;gap:8px;margin:18px 0 0;padding:0;list-style:none;counter-reset:s}
+.flow li{counter-increment:s;display:flex;gap:10px;font-size:15px}
+.flow li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--main);color:var(--onMain);display:grid;place-items:center;font-size:14px;font-weight:700}
+</style>
+<main><div class="card" id="app">
+
+<section class="step on" data-s="brand">
+<h2 class="q">どちらの会社についてのアンケートですか？</h2>
+<p class="hint">1つ選んでください</p>
+<div class="opts">
+<button class="opt" data-brand="nagakita" aria-pressed="false">長北工務店</button>
+<button class="opt" data-brand="resa" aria-pressed="false">Re;Sa（リサ）</button>
+</div>
+</section>
+
+<section class="step" data-s="type">
+<h2 class="q">当てはまるものを選んでください</h2>
+<p class="hint">アンケートの内容が変わります</p>
+<div class="opts" id="typeOpts"></div>
+<div class="nav"><button class="btn ghost" data-back>戻る</button></div>
+</section>
+
+<section class="step" data-s="sat">
+<h2 class="q">全体の満足度はいかがでしたか？</h2>
+<p class="hint">1つ選んでください</p>
+<div class="opts" id="satOpts"></div>
+<div class="nav"><button class="btn ghost" data-back>戻る</button></div>
+</section>
+
+<section class="step" data-s="event">
+<h2 class="q">参加したイベントはどれですか？</h2>
+<p class="hint">1つ選んでください</p>
+<div class="opts" id="eventOpts"></div>
+<div class="nav"><button class="btn ghost" data-back>戻る</button></div>
+</section>
+
+<section class="step" data-s="work">
+<h2 class="q" id="workQ">どんな工事をご依頼いただきましたか？</h2>
+<p class="hint">当てはまるものをすべて選んでください</p>
+<div class="opts grid2" id="workOpts"></div>
+<div class="nav"><button class="btn ghost" data-back>戻る</button><button class="btn" data-next id="workNext" disabled>次へ</button></div>
+</section>
+
+<section class="step" data-s="area">
+<h2 class="q" id="areaQ">工事をした場所はどちらですか？</h2>
+<p class="hint">1つ選んでください</p>
+<div class="opts grid2" id="areaOpts"></div>
+<div class="nav"><button class="btn ghost" data-back>戻る</button></div>
+</section>
+
+<section class="step" data-s="good">
+<h2 class="q" id="goodQ">良かったと感じた点はどこですか？</h2>
+<p class="hint">当てはまるものをすべて選んでください（該当がなければそのまま次へ）</p>
+<div class="opts" id="goodOpts"></div>
+<div class="nav"><button class="btn ghost" data-back>戻る</button><button class="btn" data-next id="goodNext">次へ</button></div>
+</section>
+
+<section class="step" data-s="life">
+<h2 class="q" id="lifeQ">住んでみて変わったことはありますか？</h2>
+<p class="hint">当てはまるものをすべて選んでください（なければそのまま次へ）</p>
+<div class="opts" id="lifeOpts"></div>
+<div class="nav"><button class="btn ghost" data-back>戻る</button><button class="btn" data-next>次へ</button></div>
+</section>
+
+<section class="step" data-s="free">
+<h2 class="q">担当者や職人へ、ひとことあればどうぞ</h2>
+<p class="hint">任意です。思ったことをそのまま書いてください</p>
+<textarea id="free" placeholder="例：細かい要望にも最後まで付き合ってくれました"></textarea>
+<div class="nav"><button class="btn ghost" data-back>戻る</button><button class="btn" data-next id="toDraft">クチコミの下書きを作る</button></div>
+</section>
+
+<section class="step" data-s="draft">
+<h2 class="q">ご回答ありがとうございました！</h2>
+<p class="hint" id="draftHint">よろしければ、Googleのクチコミにもご感想をお寄せください。下の文章はご回答をもとにした下書きです。<b>ご自身の言葉に自由に書き直してください。</b></p>
+<textarea id="draft" style="min-height:200px"></textarea>
+<a class="btn acc" id="gLink" href="#" target="_blank" rel="noopener" style="margin-top:12px">文章をコピーしてGoogleに投稿する</a>
+<p class="ok" id="copied" aria-live="polite"></p>
+<ol class="flow">
+<li>上のボタンを押すと、文章が自動でコピーされてGoogleのクチコミ入力画面が開きます</li>
+<li>星の数を選ぶ</li>
+<li>入力欄を長押しして「貼り付け」を押し、投稿</li>
+</ol>
+<div class="nav"><button class="btn ghost" id="again" style="flex:1">別の言い回しにする</button><button class="btn ghost" id="copy" style="flex:1">コピーだけする</button></div>
+<p class="note">クチコミの投稿は任意です。星の数も、内容も、お感じになったとおりで大丈夫です。投稿しなくても特典などの差はありません。</p>
+<div class="nav"><button class="btn ghost" data-back>戻って回答を直す</button></div>
+</section>
+
+</div>
+<p class="note" style="text-align:center">このアンケートの回答はこの画面の中だけで使われ、送信・保存はされません。</p>
+</main>
+
+<script>
+{
+/* クチコミ入力画面に直接開くリンク（プレイスID） */
+const LINKS={
+ nagakita:"https://search.google.com/local/writereview?placeid=ChIJEQFcO2LK9F8RF6tC2svFLpY",
+ resa:"https://search.google.com/local/writereview?placeid=ChIJEa1qGGvL9F8Rlo83T5gLjeY"
+};
+const BRAND={
+ nagakita:{name:"長北工務店",
+  work:["新築注文住宅","建て替え","平屋","二世帯住宅","戸建てリフォーム","断熱リフォーム","その他"],
+  good:["担当者の提案・説明","自社大工の技術","断熱・気密の性能","耐震性","間取り・デザインの自由度","打ち合わせの進め方","ショールーム・イベント","アフターフォロー"]},
+ resa:{name:"Re;Sa",
+  work:["一軒まるごとリノベーション","戸建てリフォーム","断熱リノベーション","断熱リフォーム","水回りリフォーム","外壁・屋根リフォーム","増築","改築・間取り変更","二世帯リフォーム","建て替えではなくリノベーション","中古住宅購入＋リノベーション","その他"],
+  good:["担当者の提案・説明","自社大工の技術","価格・見積もりのわかりやすさ","断熱・耐震の性能","デザイン・仕上がり","工事中の対応・スピード","展示場・リフォームフェア","不動産や融資の相談"]}
+};
+const AREAS=["新潟市北区","新潟市東区","新潟市中央区","新潟市江南区","新潟市秋葉区","新潟市南区","新潟市西区","新潟市西蒲区","新潟市以外","答えない"];
+const SAT=[[5,"とても満足"],[4,"満足"],[3,"ふつう"],[2,"やや不満"],[1,"不満"]];
+const LIFE={
+ warm:["冬でも家の中が暖かい","結露が減った","光熱費が下がった"],
+ water:["家事がしやすくなった","掃除がラクになった","毎日のお風呂が楽しみになった"],
+ out:["見た目が新築のようになった","雨漏りなどの心配がなくなった"],
+ space:["家族の時間が増えた","収納が増えて片付いた","部屋が広く明るくなった"],
+ new:["家族が過ごしやすい間取りになった","冬でも家の中が暖かい","家事動線がラクになった","友人を呼びたくなる家になった"]
+};
+const EVENT={
+ nagakita:{ev:["今月のイベント","モデルハウス見学","家づくり相談会","住宅フェア・展示会","その他のイベント"],
+  good:["説明がわかりやすかった","断熱・気密の性能を体感できた","木の家の雰囲気が良かった","間取りやデザインの参考になった","自社大工のこだわりがわかった","スタッフの対応が丁寧だった","無理な営業がなかった","子ども連れでも安心だった"],
+  close:{5:["参加して良かったです。","家づくりを考えている方にもおすすめです。","また相談に行きたいと思います。","ありがとうございました！"],4:["参考になりました。","行ってみて良かったです。","全体的に満足しています。"]}},
+ resa:{ev:["今月のイベント","リフォームフェア","大山のリノベーション展示場見学","リノベーション相談会","住宅フェア・展示会","その他のイベント"],
+  good:["説明がわかりやすかった","リノベーションの仕上がりを実際に見られた","断熱の暖かさを体感できた","費用や進め方の相談ができた","不動産や融資のことも相談できた","スタッフの対応が丁寧だった","無理な営業がなかった","子ども連れでも安心だった"],
+  close:{5:["参加して良かったです。","リフォームを考えている方にもおすすめです。","また相談に行きたいと思います。","ありがとうございました！"],4:["参考になりました。","行ってみて良かったです。","全体的に満足しています。"]}}
+};
+const TYPES={nagakita:[["owner","家を建てた・工事をした"],["event","イベント・モデルハウス見学に参加した"]],resa:[["owner","リノベーション・リフォームをした"],["event","フェア・イベントに参加した"]]};
+const st={brand:null,mode:"owner",sat:null,ev:"",area:"",work:[],good:[],life:[],free:""};
+const steps=[...document.querySelectorAll(".step")];
+const ORDER={owner:["brand","type","sat","work","area","good","life","free","draft"],event:["brand","type","sat","event","work","area","good","free","draft"]};
+let order=ORDER.owner;
+let cur=0;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function show(i){
+ cur=i;steps.forEach(s=>s.classList.toggle("on",s.dataset.s===order[i]));
+ $("prog").style.width=(i/(order.length-1)*100)+"%";
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+function optBtns(el,list,key,multi){
+ el.innerHTML=list.map(t=>`<button class="opt" aria-pressed="${st[key].includes(t)}" data-v="${esc(t)}">${esc(t)}</button>`).join("");
+ el.onclick=e=>{const b=e.target.closest(".opt");if(!b)return;const v=b.dataset.v;
+  const a=st[key];const k=a.indexOf(v);k<0?a.push(v):a.splice(k,1);
+  b.setAttribute("aria-pressed",k<0);refresh();};
+}
+function lifeList(){
+ const w=st.work.join(" ");let l=[];
+ if(st.brand==="nagakita")l=LIFE.new.slice();
+ if(/断熱|まるごと/.test(w))l.push(...LIFE.warm);
+ if(/水回り|まるごと/.test(w))l.push(...LIFE.water);
+ if(/外壁/.test(w))l.push(...LIFE.out);
+ if(/増築|改築|二世帯|中古|まるごと/.test(w))l.push(...LIFE.space);
+ if(!l.length)l=["家の中が快適になった","毎日の暮らしがラクになった","家で過ごす時間が楽しくなった"];
+ return [...new Set(l)];
+}
+function refresh(){
+ $("workNext").disabled=!st.work.length;
+}
+function setBrand(b,mode){
+ st.brand=b;st.mode=mode||"owner";st.work=[];st.good=[];st.life=[];st.ev="";
+ const ev=st.mode==="event";order=ORDER[st.mode];
+ document.body.classList.toggle("resa",b==="resa");
+ $("brandName").textContent=BRAND[b].name+(ev?"　イベントアンケート":"　お客様アンケート");
+ $("ttl").textContent=ev?"ご参加ありがとうございました":"ご感想をお聞かせください";
+ $("workQ").textContent=ev?"検討中の工事や、興味のあることは？":"どんな工事をご依頼いただきましたか？";
+ $("areaQ").textContent=ev?"お住まいの地域はどちらですか？":"工事をした場所はどちらですか？";
+ $("goodQ").textContent=ev?"参加してみて、良かった点は？":"良かったと感じた点はどこですか？";
+ optBtns($("workOpts"),ev?[...BRAND[b].work.filter(x=>x!=="その他"),"まだ決めていない（情報収集中）"]:BRAND[b].work,"work",true);
+ optBtns($("goodOpts"),ev?EVENT[b].good:BRAND[b].good,"good",true);
+ $("eventOpts").innerHTML=EVENT[b].ev.map(t=>`<button class="opt" aria-pressed="false" data-v="${esc(t)}">${esc(t)}</button>`).join("");
+ $("gLink").href=LINKS[b];
+ $("typeOpts").innerHTML=TYPES[b].map(([m,t])=>`<button class="opt" aria-pressed="${m===st.mode}" data-mode="${m}">${t}</button>`).join("");
+ [...document.querySelectorAll("[data-s=brand] .opt")].forEach(x=>x.setAttribute("aria-pressed",x.dataset.brand===b));
+ refresh();
+}
+$("satOpts").innerHTML=SAT.map(([n,t])=>`<button class="opt" aria-pressed="false" data-n="${n}"><b>${"★".repeat(n)}</b>${t}</button>`).join("");
+$("satOpts").onclick=e=>{const b=e.target.closest(".opt");if(!b)return;st.sat=+b.dataset.n;
+ [...$("satOpts").children].forEach(x=>x.setAttribute("aria-pressed",x===b));show(order.indexOf("sat")+1);};
+$("typeOpts").onclick=e=>{const b=e.target.closest(".opt");if(!b)return;setBrand(st.brand,b.dataset.mode);show(2);};
+$("eventOpts").onclick=e=>{const b=e.target.closest(".opt");if(!b)return;st.ev=b.dataset.v;
+ [...$("eventOpts").children].forEach(x=>x.setAttribute("aria-pressed",x===b));show(order.indexOf("work"));};
+$("areaOpts").innerHTML=AREAS.map(t=>`<button class="opt" aria-pressed="false" data-v="${t}">${t}</button>`).join("");
+$("areaOpts").onclick=e=>{const b=e.target.closest(".opt");if(!b)return;st.area=b.dataset.v;
+ [...$("areaOpts").children].forEach(x=>x.setAttribute("aria-pressed",x===b));show(order.indexOf("good"));};
+document.querySelector('[data-s=brand] .opts').onclick=e=>{const b=e.target.closest(".opt");if(!b)return;setBrand(b.dataset.brand);
+ [...b.parentNode.children].forEach(x=>x.setAttribute("aria-pressed",x===b));show(1);};
+
+document.addEventListener("click",e=>{
+ if(e.target.closest("[data-back]"))show(cur-1);
+ const n=e.target.closest("[data-next]");if(!n)return;
+ const nx=order[cur+1];
+ if(nx==="life"){
+  $("lifeQ").textContent=st.brand==="nagakita"?"住んでみて、どんなところが良いですか？":"工事のあと、暮らしで変わったことはありますか？";
+  const l=lifeList();st.life=st.life.filter(x=>l.includes(x));optBtns($("lifeOpts"),l,"life",true);
+ }
+ if(nx==="draft"){st.free=$("free").value.trim();$("draft").value=compose();$("copied").textContent="";}
+ show(cur+1);
+});
+
+function join(a){return a.length<2?a.join(""):a.slice(0,-1).join("、")+"や"+a[a.length-1];}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const q=a=>a.map(x=>"「"+x+"」").join("");
+function compose(){
+ if(st.mode==="event")return composeEvent();
+ const RB="建て替えではなくリノベーション",b=BRAND[st.brand].name;
+ const w=st.work.filter(x=>x!=="その他"&&x!==RB),g=shuf(st.good),l=shuf(st.life);
+ const area=/^新潟市[^以]/.test(st.area)?st.area:"";
+ const wk=w.length?join(w):"住まいの工事";
+ const hi=st.sat>=4;
+ const open=st.brand==="nagakita"?[
+  `${area?area+"で":""}${wk}を${b}さんにお願いしました。`,
+  `${area?area+"に家を建てるにあたり、":""}${wk}を${b}さんに依頼しました。`,
+  `${wk}をどこに頼むか迷った末、${b}さんに決めました。${area?"場所は"+area+"です。":""}`,
+  `${wk}を${b}さんにお願いしました。${area?area+"です。":""}`
+ ]:hi?[
+  `${area?area+"の自宅で、":""}${wk}を${b}さんにお願いしました。`,
+  `${area?area+"にある":""}自宅の${wk}を、${b}さんに依頼しました。`,
+  `${area?area+"で":""}${b}さんに${wk}をしていただきました。`,
+  `${wk}をどこに頼むか迷った末、${b}さんに決めました。${area?area+"の自宅です。":""}`,
+  `${b}さんで${wk}をしました。${area?"場所は"+area+"です。":""}`
+ ]:[
+  `${area?area+"の自宅で、":""}${wk}を${b}さんにお願いしました。`,
+  `${area?area+"で":""}${b}さんに${wk}をしていただきました。`,
+  `自宅の${wk}を${b}さんに依頼しました。${area?"（"+area+"）":""}`
+ ];
+ const rb=hi?["建て替えも考えましたが、リノベーションを選んで正解でした。","最初は建て替えも検討しましたが、リノベーションにして良かったと思っています。","建て替えかリノベーションかで悩みましたが、今はリノベーションを選んで良かったと感じています。"]
+  :["建て替えも考えましたが、リノベーションを選びました。"];
+ const good=g.length?(hi?[
+  `特に${join(g)}が良かったです。`,
+  `${join(g)}がとても印象に残っています。`,
+  `${join(g)}には本当に満足しています。`,
+  `良かったのは、${g.join("、")}です。`,
+  ...(g.length<=2?[`決め手は${join(g)}でした。`]:[])
+ ]:[`${join(g)}は良かったと思います。`,`${g.join("、")}については満足しています。`]):[];
+ const life=l.length?(hi?[
+  `暮らしてみて、${q(l)}と感じています。`,
+  `実際に暮らしてみると、${l.join("し、")}と実感しています。`,
+  `工事のあと${l[0]}のが、一番うれしい変化です。${l.length>1?"ほかにも"+q(l.slice(1))+"と感じています。":""}`,
+  `${q(l)}と、毎日の暮らしが変わりました。`
+ ]:[`${q(l)}という点は良かったです。`,`${l.join("し、")}という変化はありました。`]):[];
+ const close=st.sat===5?["お願いして本当に良かったです。","また何かあれば相談したいと思います。","家のことで迷っている方にもおすすめしたいです。","本当にありがとうございました！","スタッフの皆さん、ありがとうございました。"]
+  :st.sat===4?["満足しています。","全体的に満足しています。ありがとうございました。","おおむね満足しています。また相談させてください。"]
+  :[];
+ const FG={5:["全体を通して、とても満足しています。","最初から最後まで安心してお任せできました。","思っていた以上の仕上がりになりました。","相談から完成まで、スムーズに進めてもらえました。","こちらの希望をしっかり形にしてもらえました。"],
+  4:["全体的に良かったと思います。","安心してお任せできました。","おおむね希望どおりの仕上がりになりました。","大きな不満もなく、スムーズに進みました。"],
+  3:["全体としてはふつうだったと思います。","良いところも、もう少しのところもありました。"],
+  2:["期待していたほどではない部分もありました。","もう少しと感じるところがありました。"],
+  1:["残念に感じる部分がありました。"]};
+ const FL=["毎日快適に過ごしています。","住み心地にも満足しています。","これからの暮らしが楽しみです。","家で過ごす時間が心地よくなりました。"];
+ const mid=[];
+ mid.push(good.length?pick(good):pick(FG[st.sat]));
+ if(life.length)mid.push(pick(life));
+ else if(hi&&Math.random()<.6)mid.push(pick(FL));
+ if(Math.random()<.4)mid.reverse();
+ const s=[pick(open)];
+ if(st.work.includes(RB))s.push(pick(rb));
+ s.push(...mid);
+ if(st.free)s.push(st.free);
+ if(hi)s.push(pick(close));
+ return finish(s,b);
+}
+function finish(s,b){
+ const bn=Math.random()<.7?b+"さん":b;
+ s=s.filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).map(x=>x.split(b+"さん").join(bn));
+ if(st.sat>=4&&Math.random()<.35){const i=s.length-1;s[i]=s[i].replace(/。$/,"！");}
+ s[0]=s[0].replace(/^先日、/,pick(["先日、","先日、","この前、","週末に、"]));
+ return s.join(pick(["\n","\n","","\n\n"]));
+}
+function copyDraft(msg){
+ const t=$("draft").value,ta=$("draft");
+ let ok=false;
+ try{ta.focus();ta.select();ok=document.execCommand("copy");}catch(e){}
+ try{navigator.clipboard.writeText(t).then(()=>{$("copied").textContent=msg;}).catch(()=>{});}catch(e){}
+ $("copied").textContent=ok?msg:"文章を選択しました。長押しして「コピー」を押してください";
+}
+$("copy").onclick=()=>copyDraft("コピーしました！");
+$("again").onclick=()=>{$("draft").value=compose();$("copied").textContent="言い回しを変えました";};
+$("gLink").onclick=()=>copyDraft("コピーしました！開いた画面で入力欄を長押しして貼り付けてください");
+
+function composeEvent(){
+ const b=BRAND[st.brand].name,E=EVENT[st.brand],hi=st.sat>=4;
+ const EVP={
+  "今月のイベント":["イベント","住まいのイベント"],
+  "その他のイベント":["イベント","住まいのイベント"],
+  "モデルハウス見学":["モデルハウス"],
+  "家づくり相談会":["家づくり相談会","家づくりの相談会","相談会"],
+  "住宅フェア・展示会":["住宅フェア","住宅展示会","住まいのフェア","展示会"],
+  "リフォームフェア":["リフォームフェア","リフォームのフェア","リフォームイベント"],
+  "大山のリノベーション展示場見学":["大山のリノベーション展示場","リノベーション展示場","大山の展示場"],
+  "リノベーション相談会":["リノベーション相談会","リノベーションの相談会","相談会"]
+ };
+ const ev=pick(EVP[st.ev]||["イベント"]),place=/モデルハウス|展示場見学/.test(st.ev),fair=st.ev==="住宅フェア・展示会";
+ const area=/^新潟市[^以]/.test(st.area)?st.area:"";
+ const w=st.work.filter(x=>!/まだ決めていない/.test(x)),g=shuf(st.good);
+ const wk=join(w);
+ const s=[pick(fair?[`${ev}で、${b}さんのブースに立ち寄りました。`,`${ev}に出展していた${b}さんのブースで話を聞きました。`,`先日の${ev}で、${b}さんに相談してきました。`,`${ev}で${b}さんのブースを見てきました。`]
+  :place?[`${b}さんの${ev}を見学してきました。`,`先日、${b}さんの${ev}に行ってきました。`,`${ev}を見学して、${b}さんの話を聞いてきました。`,`${b}さんの${ev}に足を運びました。`]
+  :[`${b}さんの${ev}に参加しました。`,`先日、${b}さんの${ev}に行ってきました。`,`${ev}に参加して、${b}さんの話を聞いてきました。`,`${b}さんが開催していた${ev}に足を運びました。`,`${b}さんの${ev}をのぞいてきました。`])];
+ if(w.length)s.push(pick([`${area?area+"で":""}${wk}を検討中です。`,`${wk}を考えていて、情報収集のつもりで行ってみました。${area?area+"在住です。":""}`,`${area?area+"の自宅で、":""}${wk}を考えているところです。`]));
+ else s.push(pick([`${area?area+"在住で、":""}まだ具体的には決めていませんが、情報収集として行ってみました。`,
+  `今すぐではないけれど、将来のために一度見ておきたくて行ってみました。${area?area+"在住です。":""}`,
+  `これからの住まいのことを考えるきっかけになればと思って行ってみました。`,
+  `${area?area+"に住んでいて、":""}住まいのことで何かヒントがあればと思って足を運びました。`]));
+ if(g.length){
+  const gk=g.map(x=>x+"こと");
+  s.push(hi?pick([`良かったのは、${gk.join("、")}です。`,`${q(g)}と感じました。`,`${g[0]}のが一番印象に残っています。${g.length>1?"ほかにも"+gk.slice(1).join("、")+"も良かったです。":""}`])
+   :`${q(g)}とは感じました。`);
+ }
+ else s.push(pick({5:["とても参考になりました。","気になっていたことがいろいろ聞けて良かったです。","行って良かったと思えるイベントでした。","想像していたよりもずっと参考になりました。","実際に見て話を聞けたのが良かったです。"],
+  4:["参考になりました。","いろいろ話が聞けて良かったです。","気軽に参加できました。","実際に見られて良かったです。"],
+  3:["参考になる部分もありました。","ふつうだったと思います。"],2:["もう少しと感じるところがありました。"],1:["残念に感じる部分がありました。"]}[st.sat]));
+ if(st.free)s.push(st.free);
+ if(hi){const used=s.join(""),c=E.close[st.sat].filter(x=>!used.includes(x.replace(/[。！]/g,"")));s.push(pick(c.length?c:E.close[st.sat]));}
+ return finish(s,b);
+}
+const h=location.hash.slice(1),hm=h.match(/^event-(nagakita|resa)$/);
+if(BRAND[h]){setBrand(h);show(2);}else if(hm){setBrand(hm[1],"event");show(2);}else show(0);
+}
+</script>
+</body>
+</html>
