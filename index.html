@@ -2,8 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>お客様アンケート</title>
 <meta name="claude:search" content="住宅会社のお客様向けアンケートページ。工事内容や満足した点を選ぶだけで、質問が回答に合わせて変わり、最後に自分の言葉に直せるクチコミの下書きができる。下書きをコピーしてGoogleのクチコミ画面に貼り付けられる。施主向けと、イベント参加者向けの2つのルートがある。スマホで答えるQRコード用のアンケート、口コミ促進ツール。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -291,39 +291,50 @@ function compose(){
  const area=/^新潟市[^以]/.test(st.area)?st.area:"";
  const wk=w.length?join(w):"住まいの工事";
  const hi=st.sat>=4;
- const open=st.brand==="nagakita"?[
-  `${area?area+"で":""}${wk}を${b}さんにお願いしました。`,
-  `${area?area+"に家を建てるにあたり、":""}${wk}を${b}さんに依頼しました。`,
-  `${wk}をどこに頼むか迷った末、${b}さんに決めました。${area?"場所は"+area+"です。":""}`,
-  `${wk}を${b}さんにお願いしました。${area?area+"です。":""}`
- ]:hi?[
-  `${area?area+"の自宅で、":""}${wk}を${b}さんにお願いしました。`,
-  `${area?area+"にある":""}自宅の${wk}を、${b}さんに依頼しました。`,
-  `${area?area+"で":""}${b}さんに${wk}をしていただきました。`,
-  `${wk}をどこに頼むか迷った末、${b}さんに決めました。${area?area+"の自宅です。":""}`,
-  `${b}さんで${wk}をしました。${area?"場所は"+area+"です。":""}`
- ]:[
-  `${area?area+"の自宅で、":""}${wk}を${b}さんにお願いしました。`,
-  `${area?area+"で":""}${b}さんに${wk}をしていただきました。`,
-  `自宅の${wk}を${b}さんに依頼しました。${area?"（"+area+"）":""}`
+ const isN=st.brand==="nagakita";
+ const OPEN=[
+  `${b}さんに${wk}を依頼しました。`,
+  `${wk}は${b}さんにお願いしました。`,
+  `${wk}を${b}さんにお任せしました。`,
+  `今回、${wk}を${b}さんにお願いしました。`,
+  `${wk}を${b}さんに頼みました。`,
+  `${wk}のことで${b}さんに相談し、そのままお願いすることにしました。`,
+  `${wk}をどこに頼むか迷った末、${b}さんに決めました。`,
+  `${wk}の依頼先として、${b}さんを選びました。`,
+  ...(isN?[`${b}さんに${wk}でお世話になりました。`]
+         :[`${b}さんに${wk}をしていただきました。`,`${b}さんで${wk}をしてもらいました。`,`我が家の${wk}を${b}さんにお願いしました。`])
+ ];
+ const AREA=area?[s=>`${area}で、`+s,s=>s+`${area}です。`,s=>s+`場所は${area}です。`,s=>s.replace(/。$/,`（${area}）。`),s=>s]:[s=>s];
+ const open=hi?OPEN.map(o=>{const f=(o.startsWith(wk+"を")||o.startsWith(wk+"は"))?AREA:AREA.slice(1);return pick(f)(o)}):[
+  `${area?area+"で、":""}${wk}を${b}さんにお願いしました。`,
+  `${b}さんに${wk}を依頼しました。${area?"（"+area+"）":""}`,
+  `${wk}は${b}さんにお願いしました。`
  ];
  const rb=hi?["建て替えも考えましたが、リノベーションを選んで正解でした。","最初は建て替えも検討しましたが、リノベーションにして良かったと思っています。","建て替えかリノベーションかで悩みましたが、今はリノベーションを選んで良かったと感じています。"]
   :["建て替えも考えましたが、リノベーションを選びました。"];
+ const g3=g.slice(0,3),gj=join(g3);
  const good=g.length?(hi?[
-  `特に${join(g)}が良かったです。`,
-  `${join(g)}がとても印象に残っています。`,
-  `${join(g)}には本当に満足しています。`,
-  `良かったのは、${g.join("、")}です。`,
-  ...(g.length<=2?[`決め手は${join(g)}でした。`]:[])
- ]:[`${join(g)}は良かったと思います。`,`${g.join("、")}については満足しています。`]):[];
+  `決め手は${gj}でした。`,
+  `${b}さんに決めたのは、${gj}が理由です。`,
+  `お願いしようと思ったのは、${gj}があったからです。`,
+  `いちばんの決め手は${g[0]}でした。`,
+  `特に${gj}が良かったです。`,
+  `${gj}がとても印象に残っています。`,
+  `${gj}には本当に満足しています。`,
+  `良かったのは、${g3.join("、")}です。`,
+  `${gj}は期待以上でした。`,
+  `何より${gj}が心強かったです。`,
+  `${gj}のおかげで、安心して任せられました。`,
+  `振り返ると、${gj}が良かったなと思います。`
+ ]:[`${gj}は良かったと思います。`,`${g3.join("、")}については満足しています。`,`${gj}は良い点でした。`]):[];
  const life=l.length?(hi?[
   `暮らしてみて、${l.join("し、")}と感じています。`,
   `実際に暮らしてみると、${l.join("し、")}と実感しています。`,
   `工事のあと${l[0]}のが、一番うれしい変化です。${l.length>1?"ほかにも、"+join(l.slice(1).map(x=>x+"こと"))+"もうれしいです。":""}`,
   `${join(l.map(x=>x+"こと"))}で、毎日の暮らしが変わりました。`
  ]:[`${join(l.map(x=>x+"こと"))}は良かったです。`,`${l.join("し、")}という変化はありました。`]):[];
- const close=st.sat===5?["お願いして本当に良かったです。","また何かあれば相談したいと思います。","家のことで迷っている方にもおすすめしたいです。","本当にありがとうございました！","スタッフの皆さん、ありがとうございました。"]
-  :st.sat===4?["満足しています。","全体的に満足しています。ありがとうございました。","おおむね満足しています。また相談させてください。"]
+ const close=st.sat===5?["お願いして本当に良かったです。","また何かあれば相談したいと思います。","家のことで迷っている方にもおすすめしたいです。","本当にありがとうございました！","スタッフの皆さん、ありがとうございました。",`${b}さんにお願いして正解でした。`,"これからもよろしくお願いします。","安心してお任せできました。ありがとうございました。","同じように悩んでいる方は、一度相談してみるといいと思います。"]
+  :st.sat===4?["満足しています。","全体的に満足しています。ありがとうございました。","おおむね満足しています。また相談させてください。","お願いして良かったと思います。","これからもよろしくお願いします。"]
   :[];
  const FG={5:["全体を通して、とても満足しています。","最初から最後まで安心してお任せできました。","思っていた以上の仕上がりになりました。","相談から完成まで、スムーズに進めてもらえました。","こちらの希望をしっかり形にしてもらえました。"],
   4:["全体的に良かったと思います。","安心してお任せできました。","おおむね希望どおりの仕上がりになりました。","大きな不満もなく、スムーズに進みました。"],
@@ -331,17 +342,23 @@ function compose(){
   2:["期待していたほどではない部分もありました。","もう少しと感じるところがありました。"],
   1:["残念に感じる部分がありました。"]};
  const FL=["毎日快適に過ごしています。","住み心地にも満足しています。","これからの暮らしが楽しみです。","家で過ごす時間が心地よくなりました。"];
- const mid=[];
- mid.push(good.length?pick(good):pick(FG[st.sat]));
- if(life.length)mid.push(pick(life));
- else if(hi&&Math.random()<.6)mid.push(pick(FL));
- if(Math.random()<.4)mid.reverse();
- const s=[pick(open)];
- if(st.work.includes(RB))s.push(pick(rb));
- s.push(...mid);
- if(st.own)s.push(st.own);
- if(hi)s.push(pick(close));
- return finish(s,b);
+ const O=pick(open)+(st.work.includes(RB)?pick(rb):"");
+ const G=good.length?pick(good):pick(FG[st.sat]);
+ const L=life.length?pick(life):(hi&&Math.random()<.6?pick(FL):"");
+ const W=st.own||"",C=hi&&Math.random()<.75?pick(close):"";
+ // 順番をアンケートどおりにせず、いくつかの構成からランダムに選ぶ
+ const K=st.sat===5?pick([`結論から言うと、${b}さんにお願いして大正解でした。`,`${b}さんにお願いして本当に良かったです！`,"大満足です。","頼んで良かった、の一言です。",`迷っている方には${b}さんをおすすめしたいです。`,"想像以上の仕上がりで、とても満足しています。"])
+  :st.sat===4?pick(["満足しています。",`${b}さんにお願いして良かったと思います。`,"全体的に満足のいく仕上がりでした。"]):"";
+ const P=[
+  ...(K?[[K,O,G,L,W],[K,O,W,G,L],[K,W,O,G],[K,G,O,L,W],[K,O,L,W]]:[]),
+  [O,G,L,W,C],[O,L,G,W,C],[O,W,G,L,C],[O,G,W,L,C],[O,W,L,G,C],
+  [W,O,G,L,C],[W,O,L,C],[O,W,C,G],[O,L,W,G],
+  ...(L&&hi?[[L,O,G,W,C],[L,O,W,G]]:[]),
+  ...(W?[[O,G,L,C,W],[O,L,C,W]]:[])
+ ];
+ let s=pick(P).filter(Boolean);
+ if(!s.includes(G)&&Math.random()<.5)s.splice(1,0,G);
+ return finish([...new Set(s)],b);
 }
 function finish(s,b){
  const bn=Math.random()<.7?b+"さん":b;
@@ -382,8 +399,9 @@ function composeEvent(){
  else s.push(pick({5:["とても参考になりました。","気になっていたことがいろいろ聞けて良かったです。","行って良かったと思えるイベントでした。","想像していたよりもずっと参考になりました。","実際に見て話を聞けたのが良かったです。"],
   4:["参考になりました。","いろいろ話が聞けて良かったです。","気軽に参加できました。","実際に見られて良かったです。"],
   3:["参考になる部分もありました。","ふつうだったと思います。"],2:["もう少しと感じるところがありました。"],1:["残念に感じる部分がありました。"]}[st.sat]));
- if(st.own)s.push(st.own);
- if(hi){const used=s.join(""),c=E.close[st.sat].filter(x=>!used.includes(x.replace(/[。！]/g,"")));s.push(pick(c.length?c:E.close[st.sat]));}
+ if(st.own){const r=Math.random();if(r<.25)s.unshift(st.own);else if(r<.6&&s.length>1)s.splice(1+Math.floor(Math.random()*(s.length-1)),0,st.own);else s.push(st.own);}
+ if(hi&&Math.random()<.25)s.unshift(pick(st.sat===5?["行って本当に良かったです！","参加して良かったです。","とても有意義な時間でした。"]:["参加して良かったです。","行ってみて良かったです。"]));
+ else if(hi&&Math.random()<.8){const used=s.join(""),c=E.close[st.sat].filter(x=>!used.includes(x.replace(/[。！]/g,"")));s.push(pick(c.length?c:E.close[st.sat]));}
  return finish(s,b);
 }
 function renderChips(){
