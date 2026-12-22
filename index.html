@@ -286,7 +286,7 @@ function compose(){
  if(st.mode==="event")return composeEvent();
  const RB="建て替えではなくリノベーション",b=BRAND[st.brand].name;
  const w=st.work.filter(x=>x!=="その他"&&x!==RB),g=shuf(st.good),l=shuf(st.life);
- const area=/^新潟市[^以]/.test(st.area)?st.area.replace(/^新潟市/,""):"";
+ const area=""; // エリアは下書きに自動で入れない（ご本人がチップで足せる）
  const wk=w.length?join(w):"住まいの工事";
  const hi=st.sat>=4;
  const isN=st.brand==="nagakita";
@@ -411,7 +411,7 @@ function composeEvent(){
   "リノベーション相談会":["リノベーション相談会","リノベーションの相談会","相談会"]
  };
  const ev=pick(EVP[st.ev]||["イベント"]),place=/モデルハウス|展示場見学/.test(st.ev),fair=st.ev==="住宅フェア・展示会";
- const area=/^新潟市[^以]/.test(st.area)?st.area.replace(/^新潟市/,""):"";
+ const area=""; // エリアは下書きに自動で入れない（ご本人がチップで足せる）
  const w=st.work.filter(x=>!/まだ決めていない/.test(x)),g=shuf(st.good);
  const wk=join(w);
  const s=[pick(fair?[`${ev}で、${b}さんのブースに立ち寄りました。`,`${ev}に出展していた${b}さんのブースで話を聞きました。`,`先日の${ev}で、${b}さんに相談してきました。`,`${ev}で${b}さんのブースを見てきました。`]
@@ -447,7 +447,7 @@ function composeEvent(){
 }
 function renderChips(){
  const ws=[];
- if(/^新潟市[^以]/.test(st.area))ws.push(st.area);
+ if(/^新潟市[^以]/.test(st.area))ws.push(st.area.replace(/^新潟市/,""));
  if(st.mode==="event"&&st.ev&&!/その他|今月/.test(st.ev))ws.push(st.ev);
  st.work.forEach(w=>{if(!/その他|まだ決めていない/.test(w))ws.push(w)});
  ws.push(...st.good,...st.life);
