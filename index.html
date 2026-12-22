@@ -125,6 +125,13 @@ textarea{width:100%;min-height:110px;padding:12px;border:2px solid var(--line);b
 <div class="nav"><button class="btn ghost" data-back>戻る</button><button class="btn" data-next>次へ</button></div>
 </section>
 
+<section class="step" data-s="ep">
+<h2 class="q" id="epQ">当てはまることはありますか？</h2>
+<p class="hint">当てはまるものだけ選んでください（なければそのまま次へ）</p>
+<div class="opts" id="epOpts"></div>
+<div class="nav"><button class="btn ghost" data-back>戻る</button><button class="btn" data-next>次へ</button></div>
+</section>
+
 <section class="step" data-s="free">
 <h2 class="q">よろしければ、ご自身の言葉で教えてください</h2>
 <p class="hint">どちらか一方だけ、ひとことだけでも大丈夫です（空欄のままでも次へ進めます）</p>
@@ -192,9 +199,9 @@ const EVENT={
   close:{5:["参加して良かったです。","リフォームを考えている方にもおすすめです。","また相談に行きたいと思います。","ありがとうございました！"],4:["参考になりました。","行ってみて良かったです。","全体的に満足しています。"]}}
 };
 const TYPES={nagakita:[["owner","家を建てた・工事をした"],["event","イベント・モデルハウス見学に参加した"]],resa:[["owner","リノベーション・リフォームをした"],["event","フェア・イベントに参加した"]]};
-const st={brand:null,mode:"owner",sat:null,ev:"",area:"",work:[],good:[],life:[],free:""};
+const st={brand:null,mode:"owner",sat:null,ev:"",area:"",work:[],good:[],life:[],ep:[],free:""};
 const steps=[...document.querySelectorAll(".step")];
-const ORDER={owner:["brand","type","sat","work","area","good","life","free","draft"],event:["brand","type","sat","event","work","area","good","free","draft"]};
+const ORDER={owner:["brand","type","sat","work","area","good","life","ep","free","draft"],event:["brand","type","sat","event","work","area","good","ep","free","draft"]};
 let order=ORDER.owner;
 let cur=0;
 const $=id=>document.getElementById(id);
@@ -225,7 +232,7 @@ function refresh(){
  $("workNext").disabled=!st.work.length;
 }
 function setBrand(b,mode){
- st.brand=b;st.mode=mode||"owner";st.work=[];st.good=[];st.life=[];st.ev="";
+ st.brand=b;st.mode=mode||"owner";st.work=[];st.good=[];st.life=[];st.ep=[];st.ev="";
  const ev=st.mode==="event";order=ORDER[st.mode];
  document.body.classList.toggle("resa",b==="resa");
  $("brandName").textContent=BRAND[b].name+(ev?"　イベントアンケート":"　お客様アンケート");
@@ -261,11 +268,45 @@ document.addEventListener("click",e=>{
   $("lifeQ").textContent=st.brand==="nagakita"?"住んでみて、どんなところが良いですか？":"工事のあと、暮らしで変わったことはありますか？";
   const l=lifeList();st.life=st.life.filter(x=>l.includes(x));optBtns($("lifeOpts"),l,"life",true);
  }
+ if(nx==="ep"){$("epQ").textContent=st.mode==="event"?"参加前・参加中に、当てはまることはありますか？":"家づくり・工事のなかで、当てはまることはありますか？";const l=epList();st.ep=st.ep.filter(x=>l.includes(x));optBtns($("epOpts"),l,"ep",true);}
  if(nx==="free"){const ev=st.mode==="event";$("free1L").textContent=ev?"参加してみて、良かったこと・印象に残ったことは？":"いちばん良かったこと・印象に残っていることは？";$("free2L").textContent=ev?"これから家づくり・リフォームを考える方へ、ひとこと":"これから検討する方へ、ひとこと";}
  if(nx==="draft"){const a=$("free1").value.trim(),b=$("free2").value.trim();st.free=[a&&"【良かったこと】"+a,b&&"【ひとこと】"+b].filter(Boolean).join(" ／ ");st.own=[a,b].filter(Boolean).map(x=>/[。！？!?）)]$/.test(x)?x:x+"。").join("\n");$("draft").value=compose();renderChips();$("copied").textContent="";sendLog();}
  show(cur+1);
 });
 
+
+/* 当てはまることを選んでもらい、選んだものだけ下書きに使う（事実と違う内容を入れないため） */
+const EPS={
+ owner:{
+  "何から決めればいいか迷っていた":["何から決めればいいか迷っていましたが、いつも温かく寄り添って、ベストな提案をしてくださいました。","決めることが多くて不安でしたが、一つずつ整理しながら進めてくれたので、気づけば迷いがなくなっていました。"],
+  "家族で意見が分かれることがあった":["家族で意見が分かれて前に進めなかったときも、双方の意見を上手に取り入れてくださり、みんなが納得できる形になりました。","家族で意見がぶつかったときも、急かさずに待ってくださったのが本当にありがたかったです。"],
+  "予算のことで悩んでいた":["予算のことで悩んでいたときも、無理のない方法を一緒に考えてくださいました。","予算が限られていて正直不安でしたが、優先順位を一緒に考えてくれたおかげで納得のいく工事になりました。"],
+  "要望をたくさん伝えた":["わがままな希望もたくさん伝えましたが、嫌な顔ひとつせず叶えてくださいました。","こんな家にしたい、という漠然としたイメージを、想像以上の形にしてくれました。"],
+  "前の家の寒さに悩んでいた":["以前の寒さがうそのようです。","寒さに悩んでいたのがうそのように、冬も快適に過ごせています。"],
+  "地震が心配だった":["地震のことが心配でしたが、今は安心して暮らせています。"],
+  "土地やローンのことも相談した":["土地やローンのことまで親身に相談に乗ってくださり、一人で悩まずに済みました。"],
+  "住みながら工事をした":["住みながらの工事で不安もありましたが、毎日声をかけてくださり、気持ちよく過ごせました。"],
+  "完成を見て感動した":["完成したのを初めて見たとき、思わず声が出るほどうれしかったです。","完成した姿を見たときは、本当に感動しました。"]
+ },
+ event:{
+  "家づくり・リフォームのことはまだよくわからなかった":["住まいのことは何もわからない状態でしたが、一つひとつ丁寧に教えてもらえて、気持ちがぐっと楽になりました。"],
+  "営業されないか不安だった":["正直、営業されるのが不安でしたが、まったくそんなことはなく、ゆっくり見て回れました。"],
+  "家族で意見が分かれている":["家族で意見が分かれていることを話したら、両方の考えを聞いたうえでアドバイスをくださいました。"],
+  "お金のことが不安だった":["お金のことが一番の不安でしたが、正直に相談できて肩の荷が下りました。"],
+  "子ども連れで参加した":["子ども連れでしたが、スタッフの方が気にかけてくださって、ゆっくり話を聞けました。"],
+  "実際の暖かさに驚いた":["中に入った瞬間あたたかくて、思わず驚きました。"]
+ }
+};
+function epList(){
+ const L=Object.keys(EPS[st.mode]);
+ if(st.mode==="owner"){
+  const w=st.work.join(" "),isNew=st.brand==="nagakita"&&/新築|注文|平屋|建て替え|二世帯住宅/.test(w);
+  return L.filter(k=>!(k==="住みながら工事をした"&&isNew)&&!(k==="土地やローンのことも相談した"&&st.brand==="resa"&&!/中古/.test(w)));
+ }
+ return L;
+}
+function epPick(n){const s=shuf(st.ep||[]).slice(0,n);return s.map(k=>pick(EPS[st.mode][k]||[""])).filter(Boolean);}
+const SOFT={"担当者の提案・説明":"担当の方の提案力","自社大工の技術":"大工さんの腕の良さ","断熱・気密の性能":"家の暖かさ","耐震性":"地震への強さ","間取り・デザインの自由度":"間取りとデザインの自由さ","打ち合わせの進め方":"打ち合わせの丁寧さ","ショールーム・イベント":"見学会での話しやすさ","アフターフォロー":"建てたあとのフォロー","価格・見積もりのわかりやすさ":"見積もりのわかりやすさ","断熱・耐震の性能":"暖かさと耐震性","デザイン・仕上がり":"仕上がりのきれいさ","工事中の対応・スピード":"工事中の対応の早さ","展示場・リフォームフェア":"フェアでの相談のしやすさ","不動産や融資の相談":"不動産からローンまで相談できる安心感"};
 function join(a){return a.length<2?a.join(""):a.slice(0,-1).join("、")+"や"+a[a.length-1];}
 /* 回答ログの送信先（Google Apps Script のウェブアプリ） */
 const LOG_URL="https://script.google.com/macros/s/AKfycbyce_tuPXqndf-sOpfhqjGGnGrz3U3nis91daSohaTkCsBSY2_tHvL4AlDGMX2O2LK11w/exec";
@@ -277,7 +318,7 @@ function post(o){
  try{fetch(LOG_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body,keepalive:true}).catch(()=>{});}catch(e){}
 }
 function sendLog(){
- post({type:"answer",brand:BRAND[st.brand].name,mode:st.mode==="event"?"イベント参加":"施主",sat:st.sat,ev:st.mode==="event"?st.ev:"",work:st.work,area:st.area,good:st.good,life:st.mode==="event"?[]:st.life,free:st.free});
+ post({type:"answer",brand:BRAND[st.brand].name,mode:st.mode==="event"?"イベント参加":"施主",sat:st.sat,ev:st.mode==="event"?st.ev:"",work:st.work,area:st.area,good:st.good,life:[...(st.mode==="event"?[]:st.life),...(st.ep||[]).map(x=>"("+x+")")],free:st.free});
 }
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
@@ -285,7 +326,7 @@ const q=a=>a.map(x=>"「"+x+"」").join("");
 function compose(){
  if(st.mode==="event")return composeEvent();
  const RB="建て替えではなくリノベーション",b=BRAND[st.brand].name;
- const w=st.work.filter(x=>x!=="その他"&&x!==RB),g=shuf(st.good),l=shuf(st.life);
+ const w=st.work.filter(x=>x!=="その他"&&x!==RB),g=shuf(st.good).map(x=>SOFT[x]||x),l=shuf(st.life);
  const area=""; // エリアは下書きに自動で入れない（ご本人がチップで足せる）
  const wk=w.length?join(w):"住まいの工事";
  const hi=st.sat>=4;
@@ -347,24 +388,7 @@ function compose(){
  const W=st.own||"",C=hi&&Math.random()<.75?pick(close):"";
  // 順番をアンケートどおりにせず、いくつかの構成からランダムに選ぶ
  // 気持ち・エピソードの一文（入れたり入れなかったり）
- const EPI={
-  "担当者の提案・説明":["迷ってばかりの私たちに、いつも温かく寄り添って、ベストな提案をしてくださいました。","家族で意見が分かれて前に進めなかったときも、双方の意見を上手に取り入れてくださり、みんなが納得できる形になりました。","こちらの話を最後までじっくり聞いてくれて、「この人なら任せられる」と思えました。","専門的なことも、素人の私たちにわかる言葉で何度でも説明してくれたのがありがたかったです。","予算のことで悩んでいたときも、無理のない方法を一緒に考えてくださいました。"],
-  "打ち合わせの進め方":["打ち合わせのたびにワクワクして、毎回楽しみにしていました。","決めることが多くて不安でしたが、一つずつ整理しながら進めてくれたので、気づけば迷いがなくなっていました。","家族で意見がぶつかったときも、急かさずに待ってくださったのが本当にありがたかったです。"],
-  "自社大工の技術":["現場に行くたびに大工さんが気さくに声をかけてくれて、安心してお任せできました。","細かいところまで丁寧に仕上げてくださって、職人さんの仕事に感動しました。","実際に現場を見て、「ここに頼んで良かった」と心から思いました。"],
-  "断熱・気密の性能":["初めての冬、朝起きたときの暖かさに家族みんなで驚きました。","以前の家の寒さがうそのようで、子どもたちも冬が楽しみになったと言っています。"],
-  "断熱・耐震の性能":["初めての冬、朝起きたときの暖かさに家族みんなで驚きました。","古い家で地震が心配でしたが、今は安心して眠れるようになりました。"],
-  "耐震性":["小さな子どもがいるので地震が心配でしたが、今は安心して暮らせています。"],
-  "間取り・デザインの自由度":["こんな家に住みたい、という漠然としたイメージを、想像以上の形にしてくれました。","わがままな希望もたくさん伝えましたが、嫌な顔ひとつせず叶えてくださいました。"],
-  "デザイン・仕上がり":["完成した部屋を初めて見たとき、思わず声が出るほどうれしかったです。","古くて諦めていた家が、こんなに素敵になるとは思っていませんでした。"],
-  "アフターフォロー":["住み始めてからも気にかけて連絡をくださり、建てて終わりではないんだと安心しました。","ちょっとした相談にもすぐ来てくださって、本当に心強いです。"],
-  "価格・見積もりのわかりやすさ":["見積もりの内容を一つひとつ説明してもらえて、お金の不安がなくなりました。","予算が限られていて正直不安でしたが、優先順位を一緒に考えてくれたおかげで納得のいく工事になりました。"],
-  "工事中の対応・スピード":["住みながらの工事で不安もありましたが、毎日声をかけてくださり、気持ちよく過ごせました。","近所への挨拶や片付けまで丁寧で、安心してお任せできました。"],
-  "不動産や融資の相談":["土地探しやローンのことまで親身に相談に乗ってくださり、一人で悩まずに済みました。"],
-  "ショールーム・イベント":["イベントで話したのがきっかけでしたが、そのときの印象のまま最後まで気持ちよく進められました。"],
-  "展示場・リフォームフェア":["フェアで気軽に相談したのが始まりでしたが、あのとき行って本当に良かったです。"]};
- const EPG=["最初は不安でいっぱいでしたが、終わってみれば楽しい思い出ばかりです。","家族で意見が分かれて前に進めなかったときも、双方の意見を取り入れてくださり、満足のいく家づくりになりました。","迷っていたときに、温かく寄り添って背中を押してくださいました。","途中で何度も悩みましたが、そのたびに親身になって相談に乗ってくださいました。","家族みんなの思いが詰まった住まいになりました。"];
- const epPool=[...st.good.flatMap(x=>EPI[x]||[]),...(st.good.some(x=>EPI[x])?[]:EPG)];
- const E=hi&&Math.random()<(st.sat===5?.65:.4)?pick(epPool.length?epPool:EPG):"";
+ const E=hi?epPick(1)[0]||"":"";
  const K=st.sat===5?pick(["大満足です！","ここにして大正解でした！","想像以上の仕上がりで、とても満足しています。","もう、感謝しかありません。","選んで本当に良かったです。","頼んで良かった、の一言です。","本当に満足しています♪"])
   :st.sat===4?pick(["満足しています。","全体的に満足のいく仕上がりでした。","選んで良かったと思います。"]):"";
  // 結論を先に言うときは、次の文と同じ動詞（お願い・頼む・選ぶ…）が重ならない書き出しにする
@@ -430,16 +454,8 @@ function composeEvent(){
  else s.push(pick({5:["とても参考になりました。","気になっていたことがいろいろ聞けて良かったです。","行って良かったと思えるイベントでした。","想像していたよりもずっと参考になりました。","実際に見て話を聞けたのが良かったです。"],
   4:["参考になりました。","いろいろ話が聞けて良かったです。","気軽に参加できました。","実際に見られて良かったです。"],
   3:["参考になる部分もありました。","ふつうだったと思います。"],2:["もう少しと感じるところがありました。"],1:["残念に感じる部分がありました。"]}[st.sat]));
- const EVE={"説明がわかりやすかった":["家づくりのことは何もわからない状態でしたが、一つひとつ丁寧に教えてもらえて、気持ちがぐっと楽になりました。"],
-  "スタッフの対応が丁寧だった":["こちらの迷いや不安にも温かく寄り添ってくださり、話していて安心できました。","家族で意見が分かれていることを話したら、両方の考えを聞いたうえでアドバイスをくださいました。"],
-  "無理な営業がなかった":["正直、営業されるのが不安でしたが、まったくそんなことはなく、ゆっくり見て回れました。"],
-  "子ども連れでも安心だった":["子どもが騒いでしまってもスタッフの方が笑顔で相手をしてくれて、ありがたかったです。"],
-  "断熱・気密の性能を体感できた":["寒い日だったのに中に入った瞬間あたたかくて、思わず家族で顔を見合わせました。"],
-  "断熱の暖かさを体感できた":["寒い日だったのに中に入った瞬間あたたかくて、思わず家族で顔を見合わせました。"],
-  "費用や進め方の相談ができた":["お金のことが一番の不安でしたが、正直に相談できて肩の荷が下りました。"],
-  "木の家の雰囲気が良かった":["木の香りに包まれて、こんな家に住めたらいいなと家族で話しながら帰りました。"]};
- const evp=st.good.flatMap(x=>EVE[x]||[]);
- if(hi&&evp.length&&Math.random()<.5)s.splice(Math.min(2,s.length),0,pick(evp));
+ const evp=hi?epPick(1):[];
+ if(evp.length)s.splice(Math.min(2,s.length),0,evp[0]);
  if(st.own){const r=Math.random();if(r<.25)s.unshift(st.own);else if(r<.6&&s.length>1)s.splice(1+Math.floor(Math.random()*(s.length-1)),0,st.own);else s.push(st.own);}
  if(hi&&Math.random()<.25)s.unshift(pick(st.sat===5?["行って本当に良かったです！","参加して良かったです。","とても有意義な時間でした。"]:["参加して良かったです。","行ってみて良かったです。"]));
  else if(hi&&Math.random()<.8){const used=s.join(""),c=E.close[st.sat].filter(x=>!used.includes(x.replace(/[。！]/g,"")));s.push(pick(c.length?c:E.close[st.sat]));}
