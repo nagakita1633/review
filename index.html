@@ -137,12 +137,12 @@ textarea{width:100%;min-height:110px;padding:12px;border:2px solid var(--line);b
 
 <section class="step" data-s="draft">
 <h2 class="q">ご回答ありがとうございました！</h2>
-<p class="hint" id="draftHint">よろしければ、Googleのクチコミにもご感想をお寄せください。<b>ご自身の言葉で</b>書いていただくのが、これから検討する方にいちばん伝わります。</p>
+<p class="hint" id="draftHint">よろしければ、Googleのクチコミにもご感想をお寄せください。下の文章はご回答をもとにした下書きです。<b>ひとことでも、ご自身の言葉に書き直していただく</b>と、これから検討する方にいちばん伝わります。</p>
 <textarea id="draft" style="min-height:170px" placeholder="ここにご感想を書いてください"></textarea>
 <div class="tips">
 <p class="tipsT">こんなことを書くと、読む方の参考になります</p>
 <ul><li>どんな工事・イベントだったか、どの地域か</li><li>決め手になったこと、担当者や職人とのやりとり</li><li>実際に暮らして・参加して感じたこと</li></ul>
-<p class="tipsT" id="chipsT">タップすると、ご回答の言葉を文章に入れられます</p>
+<p class="tipsT" id="chipsT">タップすると、ご回答の言葉を文章に足せます</p>
 <div class="chips" id="chips"></div>
 </div>
 <a class="btn acc" id="gLink" href="#" target="_blank" rel="noopener" style="margin-top:12px">文章をコピーしてGoogleに投稿する</a>
@@ -152,7 +152,7 @@ textarea{width:100%;min-height:110px;padding:12px;border:2px solid var(--line);b
 <li>星の数を選ぶ</li>
 <li>入力欄を長押しして「貼り付け」を押し、投稿</li>
 </ol>
-<div class="nav"><button class="btn ghost" id="copy" style="flex:1">コピーだけする</button></div>
+<div class="nav"><button class="btn ghost" id="again" style="flex:1">別の言い回しにする</button><button class="btn ghost" id="copy" style="flex:1">コピーだけする</button></div>
 <p class="note">クチコミの投稿は任意です。星の数も、内容も、お感じになったとおりで大丈夫です。投稿しなくても特典などの差はありません。</p>
 <div class="nav"><button class="btn ghost" data-back>戻って回答を直す</button></div>
 </section>
@@ -264,7 +264,7 @@ document.addEventListener("click",e=>{
   const l=lifeList();st.life=st.life.filter(x=>l.includes(x));optBtns($("lifeOpts"),l,"life",true);
  }
  if(nx==="free"){const ev=st.mode==="event";$("free1L").textContent=ev?"参加してみて、良かったこと・印象に残ったことは？":"いちばん良かったこと・印象に残っていることは？";$("free2L").textContent=ev?"これから家づくり・リフォームを考える方へ、ひとこと":"これから検討する方へ、ひとこと";}
- if(nx==="draft"){const a=$("free1").value.trim(),b=$("free2").value.trim();st.free=[a&&"【良かったこと】"+a,b&&"【ひとこと】"+b].filter(Boolean).join(" ／ ");$("draft").value=[a,b].filter(Boolean).join("\n");renderChips();$("copied").textContent="";sendLog();}
+ if(nx==="draft"){const a=$("free1").value.trim(),b=$("free2").value.trim();st.free=[a&&"【良かったこと】"+a,b&&"【ひとこと】"+b].filter(Boolean).join(" ／ ");st.own=[a,b].filter(Boolean).map(x=>/[。！？!?）)]$/.test(x)?x:x+"。").join("\n");$("draft").value=compose();renderChips();$("copied").textContent="";sendLog();}
  show(cur+1);
 });
 
@@ -280,6 +280,111 @@ function post(o){
 }
 function sendLog(){
  post({type:"answer",brand:BRAND[st.brand].name,mode:st.mode==="event"?"イベント参加":"施主",sat:st.sat,ev:st.mode==="event"?st.ev:"",work:st.work,area:st.area,good:st.good,life:st.mode==="event"?[]:st.life,free:st.free});
+}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const q=a=>a.map(x=>"「"+x+"」").join("");
+function compose(){
+ if(st.mode==="event")return composeEvent();
+ const RB="建て替えではなくリノベーション",b=BRAND[st.brand].name;
+ const w=st.work.filter(x=>x!=="その他"&&x!==RB),g=shuf(st.good),l=shuf(st.life);
+ const area=/^新潟市[^以]/.test(st.area)?st.area:"";
+ const wk=w.length?join(w):"住まいの工事";
+ const hi=st.sat>=4;
+ const open=st.brand==="nagakita"?[
+  `${area?area+"で":""}${wk}を${b}さんにお願いしました。`,
+  `${area?area+"に家を建てるにあたり、":""}${wk}を${b}さんに依頼しました。`,
+  `${wk}をどこに頼むか迷った末、${b}さんに決めました。${area?"場所は"+area+"です。":""}`,
+  `${wk}を${b}さんにお願いしました。${area?area+"です。":""}`
+ ]:hi?[
+  `${area?area+"の自宅で、":""}${wk}を${b}さんにお願いしました。`,
+  `${area?area+"にある":""}自宅の${wk}を、${b}さんに依頼しました。`,
+  `${area?area+"で":""}${b}さんに${wk}をしていただきました。`,
+  `${wk}をどこに頼むか迷った末、${b}さんに決めました。${area?area+"の自宅です。":""}`,
+  `${b}さんで${wk}をしました。${area?"場所は"+area+"です。":""}`
+ ]:[
+  `${area?area+"の自宅で、":""}${wk}を${b}さんにお願いしました。`,
+  `${area?area+"で":""}${b}さんに${wk}をしていただきました。`,
+  `自宅の${wk}を${b}さんに依頼しました。${area?"（"+area+"）":""}`
+ ];
+ const rb=hi?["建て替えも考えましたが、リノベーションを選んで正解でした。","最初は建て替えも検討しましたが、リノベーションにして良かったと思っています。","建て替えかリノベーションかで悩みましたが、今はリノベーションを選んで良かったと感じています。"]
+  :["建て替えも考えましたが、リノベーションを選びました。"];
+ const good=g.length?(hi?[
+  `特に${join(g)}が良かったです。`,
+  `${join(g)}がとても印象に残っています。`,
+  `${join(g)}には本当に満足しています。`,
+  `良かったのは、${g.join("、")}です。`,
+  ...(g.length<=2?[`決め手は${join(g)}でした。`]:[])
+ ]:[`${join(g)}は良かったと思います。`,`${g.join("、")}については満足しています。`]):[];
+ const life=l.length?(hi?[
+  `暮らしてみて、${l.join("し、")}と感じています。`,
+  `実際に暮らしてみると、${l.join("し、")}と実感しています。`,
+  `工事のあと${l[0]}のが、一番うれしい変化です。${l.length>1?"ほかにも、"+join(l.slice(1).map(x=>x+"こと"))+"もうれしいです。":""}`,
+  `${join(l.map(x=>x+"こと"))}で、毎日の暮らしが変わりました。`
+ ]:[`${join(l.map(x=>x+"こと"))}は良かったです。`,`${l.join("し、")}という変化はありました。`]):[];
+ const close=st.sat===5?["お願いして本当に良かったです。","また何かあれば相談したいと思います。","家のことで迷っている方にもおすすめしたいです。","本当にありがとうございました！","スタッフの皆さん、ありがとうございました。"]
+  :st.sat===4?["満足しています。","全体的に満足しています。ありがとうございました。","おおむね満足しています。また相談させてください。"]
+  :[];
+ const FG={5:["全体を通して、とても満足しています。","最初から最後まで安心してお任せできました。","思っていた以上の仕上がりになりました。","相談から完成まで、スムーズに進めてもらえました。","こちらの希望をしっかり形にしてもらえました。"],
+  4:["全体的に良かったと思います。","安心してお任せできました。","おおむね希望どおりの仕上がりになりました。","大きな不満もなく、スムーズに進みました。"],
+  3:["全体としてはふつうだったと思います。","良いところも、もう少しのところもありました。"],
+  2:["期待していたほどではない部分もありました。","もう少しと感じるところがありました。"],
+  1:["残念に感じる部分がありました。"]};
+ const FL=["毎日快適に過ごしています。","住み心地にも満足しています。","これからの暮らしが楽しみです。","家で過ごす時間が心地よくなりました。"];
+ const mid=[];
+ mid.push(good.length?pick(good):pick(FG[st.sat]));
+ if(life.length)mid.push(pick(life));
+ else if(hi&&Math.random()<.6)mid.push(pick(FL));
+ if(Math.random()<.4)mid.reverse();
+ const s=[pick(open)];
+ if(st.work.includes(RB))s.push(pick(rb));
+ s.push(...mid);
+ if(st.own)s.push(st.own);
+ if(hi)s.push(pick(close));
+ return finish(s,b);
+}
+function finish(s,b){
+ const bn=Math.random()<.7?b+"さん":b;
+ s=s.filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).map(x=>x.split(b+"さん").join(bn));
+ if(st.sat>=4&&Math.random()<.35){const i=s.length-1;s[i]=s[i].replace(/。$/,"！");}
+ s[0]=s[0].replace(/^先日、/,pick(["先日、","先日、","この前、","週末に、"]));
+ return s.join(pick(["\n","\n","","\n\n"]));
+}
+function composeEvent(){
+ const b=BRAND[st.brand].name,E=EVENT[st.brand],hi=st.sat>=4;
+ const EVP={
+  "今月のイベント":["イベント","住まいのイベント"],
+  "その他のイベント":["イベント","住まいのイベント"],
+  "モデルハウス見学":["モデルハウス"],
+  "家づくり相談会":["家づくり相談会","家づくりの相談会","相談会"],
+  "住宅フェア・展示会":["住宅フェア","住宅展示会","住まいのフェア","展示会"],
+  "リフォームフェア":["リフォームフェア","リフォームのフェア","リフォームイベント"],
+  "大山のリノベーション展示場見学":["大山のリノベーション展示場","リノベーション展示場","大山の展示場"],
+  "リノベーション相談会":["リノベーション相談会","リノベーションの相談会","相談会"]
+ };
+ const ev=pick(EVP[st.ev]||["イベント"]),place=/モデルハウス|展示場見学/.test(st.ev),fair=st.ev==="住宅フェア・展示会";
+ const area=/^新潟市[^以]/.test(st.area)?st.area:"";
+ const w=st.work.filter(x=>!/まだ決めていない/.test(x)),g=shuf(st.good);
+ const wk=join(w);
+ const s=[pick(fair?[`${ev}で、${b}さんのブースに立ち寄りました。`,`${ev}に出展していた${b}さんのブースで話を聞きました。`,`先日の${ev}で、${b}さんに相談してきました。`,`${ev}で${b}さんのブースを見てきました。`]
+  :place?[`${b}さんの${ev}を見学してきました。`,`先日、${b}さんの${ev}に行ってきました。`,`${ev}を見学して、${b}さんの話を聞いてきました。`,`${b}さんの${ev}に足を運びました。`]
+  :[`${b}さんの${ev}に参加しました。`,`先日、${b}さんの${ev}に行ってきました。`,`${ev}に参加して、${b}さんの話を聞いてきました。`,`${b}さんが開催していた${ev}に足を運びました。`,`${b}さんの${ev}をのぞいてきました。`])];
+ if(w.length)s.push(pick([`${area?area+"で":""}${wk}を検討中です。`,`${wk}を考えていて、情報収集のつもりで行ってみました。${area?area+"在住です。":""}`,`${area?area+"の自宅で、":""}${wk}を考えているところです。`]));
+ else s.push(pick([`${area?area+"在住で、":""}まだ具体的には決めていませんが、情報収集として行ってみました。`,
+  `今すぐではないけれど、将来のために一度見ておきたくて行ってみました。${area?area+"在住です。":""}`,
+  `これからの住まいのことを考えるきっかけになればと思って行ってみました。`,
+  `${area?area+"に住んでいて、":""}住まいのことで何かヒントがあればと思って足を運びました。`]));
+ if(g.length){
+  const gk=g.map(x=>x+"こと");
+  s.push(hi?pick([`良かったのは、${gk.join("、")}です。`,`${join(gk)}が良かったです。`,`${g[0]}のが一番印象に残っています。${g.length>1?"ほかに、"+join(gk.slice(1))+"も良かったです。":""}`])
+   :pick([`${join(gk)}は良かったです。`,`${join(gk)}は良かったと思います。`,`${g[0]}のは良い点でした。`]));
+ }
+ else s.push(pick({5:["とても参考になりました。","気になっていたことがいろいろ聞けて良かったです。","行って良かったと思えるイベントでした。","想像していたよりもずっと参考になりました。","実際に見て話を聞けたのが良かったです。"],
+  4:["参考になりました。","いろいろ話が聞けて良かったです。","気軽に参加できました。","実際に見られて良かったです。"],
+  3:["参考になる部分もありました。","ふつうだったと思います。"],2:["もう少しと感じるところがありました。"],1:["残念に感じる部分がありました。"]}[st.sat]));
+ if(st.own)s.push(st.own);
+ if(hi){const used=s.join(""),c=E.close[st.sat].filter(x=>!used.includes(x.replace(/[。！]/g,"")));s.push(pick(c.length?c:E.close[st.sat]));}
+ return finish(s,b);
 }
 function renderChips(){
  const ws=[];
@@ -303,6 +408,7 @@ function copyDraft(msg){
  $("copied").textContent=ok?msg:"文章を選択しました。長押しして「コピー」を押してください";
 }
 $("copy").onclick=()=>copyDraft("コピーしました！");
+$("again").onclick=()=>{$("draft").value=compose();$("copied").textContent="言い回しを変えました";};
 $("gLink").onclick=()=>{copyDraft("コピーしました！開いた画面で入力欄を長押しして貼り付けてください");post({type:"google"});};
 
 const h=location.hash.slice(1),hm=h.match(/^event-(nagakita|resa)$/);
